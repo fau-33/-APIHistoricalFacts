@@ -39,14 +39,19 @@ describe('servico.js', () => {
   describe('servicoBuscarFatoPorAno', () => {
     it('retorna o fato correspondente em camelCase com ano numérico', () => {
       const fato1950 = servicoBuscarFatoPorAno('1950');
-      assert.deepEqual(fato1950, {
-        ano: 1950,
-        fato: 'Uruguai vence o Brasil na final da Copa do Mundo (Maracanazo)',
-      });
+      assert.equal(fato1950.ano, 1950);
+      assert.equal(
+        fato1950.fato,
+        'Uruguai vence o Brasil na final da Copa do Mundo (Maracanazo)'
+      );
+      assert.equal(typeof fato1950.imagem, 'string');
+      assert.ok(fato1950.imagem.startsWith('https://'));
 
       const fato2026 = servicoBuscarFatoPorAno(2026);
       assert.equal(fato2026.ano, 2026);
       assert.equal(typeof fato2026.fato, 'string');
+      assert.equal(typeof fato2026.imagem, 'string');
+      assert.ok(fato2026.imagem.startsWith('https://'));
     });
 
     it('retorna undefined para anos inválidos ou fora do intervalo', () => {

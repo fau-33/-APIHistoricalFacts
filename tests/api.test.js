@@ -48,10 +48,10 @@ describe('API de Fatos Históricos', () => {
     assert.equal(res.status, 200);
 
     const data = await res.json();
-    assert.deepEqual(data, {
-      ano: 1969,
-      fato: 'Neil Armstrong pisa na Lua',
-    });
+    assert.equal(data.ano, 1969);
+    assert.equal(data.fato, 'Neil Armstrong pisa na Lua');
+    assert.equal(typeof data.imagem, 'string');
+    assert.ok(data.imagem.startsWith('https://'));
   });
 
   it('GET /api/fato?ano=YYYY mantém compatibilidade retornando camelCase', async () => {
