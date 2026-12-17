@@ -94,11 +94,17 @@ async function init() {
 
 // Carregar todos os fatos da API uma única vez
 async function loadAllFacts() {
-  const response = await fetch('/api/fatos');
+  const response = await fetch('/api/fatos', {
+    headers: { Accept: 'application/json' },
+  });
   if (!response.ok) {
-    throw new Error('Erro ao buscar fatos históricos');
+    throw new Error(`Erro ao buscar fatos históricos (HTTP ${response.status})`);
   }
-  allFacts = await response.json();
+  const data = await response.json();
+  if (!Array.isArray(data)) {
+    throw new Error('Resposta inválida da API de fatos históricos');
+  }
+  allFacts = data;
 }
 
 // Popular o select com os anos disponíveis na lista atual
@@ -120,14 +126,16 @@ function populateYearSelect(facts) {
 
 // Configurar event listeners
 function setupEventListeners() {
-  yearSelect.addEventListener('change', handleYearChange);
-  searchInput.addEventListener('input', handleSearchInput);
-  prevBtn.addEventListener('click', showPreviousFact);
-  nextBtn.addEventListener('click', showNextFact);
-  randomBtn.addEventListener('click', showRandomFact);
+  if (yearSelect) yearSelect.addEventListener('change', handleYearChange);
+  if (searchInput) searchInput.addEventListener('input', handleSearchInput);
+  if (prevBtn) prevBtn.addEventListener('click', showPreviousFact);
+  if (nextBtn) nextBtn.addEventListener('click', showNextFact);
+  if (randomBtn) randomBtn.addEventListener('click', showRandomFact);
   document.addEventListener('keydown', handleKeyDown);
-  factImage.addEventListener('load', handleImageLoad);
-  factImage.addEventListener('error', handleImageError);
+  if (factImage) {
+    factImage.addEventListener('load', handleImageLoad);
+    factImage.addEventListener('error', handleImageError);
+  }
 }
 
 // Carregar fato inicial (URL ?ano=YYYY ou ano mais recente)
@@ -264,9 +272,13 @@ function selectFactByYear(year) {
 
 // Sincronizar URL com ?ano=YYYY sem recarregar a página
 function syncUrlWithYear(year) {
-  const url = new URL(window.location.href);
-  url.searchParams.set('ano', String(year));
-  window.history.replaceState(null, '', url.toString());
+  try {
+    const url = new URL(window.location.href);
+    url.searchParams.set('ano', String(year));
+    window.history.replaceState(null, '', url.toString());
+  } catch {
+    // Ignora falha de history API em ambientes restritos
+  }
 }
 
 // Exibir fato na tela usando textContent (prevenção XSS)
