@@ -43,8 +43,8 @@ async function loadAllFacts() {
 function populateYearSelect() {
   allFacts.forEach(fact => {
     const option = document.createElement('option');
-    option.value = fact.Ano;
-    option.textContent = fact.Ano;
+    option.value = fact.ano;
+    option.textContent = fact.ano;
     yearSelect.appendChild(option);
   });
 }
@@ -81,8 +81,8 @@ async function loadFactByYear(year) {
     }
 
     const data = await response.json();
-    currentYear = year;
-    displayFact(data.ano);
+    currentYear = data.ano;
+    displayFact(data);
     updateNavigationButtons();
 
   } catch (error) {
@@ -94,13 +94,13 @@ async function loadFactByYear(year) {
 // Exibir fato na tela
 function displayFact(fact) {
   // Atualizar conteúdo
-  factYear.textContent = fact.Ano;
-  factDescription.textContent = fact.Fato;
+  factYear.textContent = fact.ano;
+  factDescription.textContent = fact.fato;
 
   // Definir imagem (usar imagem específica ou placeholder)
-  const imagePath = getImagePath(fact.Ano);
+  const imagePath = getImagePath(String(fact.ano));
   factImage.src = imagePath;
-  factImage.alt = `Imagem representando: ${fact.Fato}`;
+  factImage.alt = `Imagem representando: ${fact.fato}`;
 
   // Mostrar card com animação
   hideLoading();
@@ -146,9 +146,9 @@ function getImagePath(year) {
 
 // Mostrar fato anterior
 function showPreviousFact() {
-  const currentIndex = allFacts.findIndex(f => f.Ano === currentYear);
+  const currentIndex = allFacts.findIndex(f => f.ano === currentYear);
   if (currentIndex > 0) {
-    const previousYear = allFacts[currentIndex - 1].Ano;
+    const previousYear = allFacts[currentIndex - 1].ano;
     yearSelect.value = previousYear;
     loadFactByYear(previousYear);
   }
@@ -156,9 +156,9 @@ function showPreviousFact() {
 
 // Mostrar próximo fato
 function showNextFact() {
-  const currentIndex = allFacts.findIndex(f => f.Ano === currentYear);
+  const currentIndex = allFacts.findIndex(f => f.ano === currentYear);
   if (currentIndex < allFacts.length - 1) {
-    const nextYear = allFacts[currentIndex + 1].Ano;
+    const nextYear = allFacts[currentIndex + 1].ano;
     yearSelect.value = nextYear;
     loadFactByYear(nextYear);
   }
@@ -166,7 +166,7 @@ function showNextFact() {
 
 // Atualizar estado dos botões de navegação
 function updateNavigationButtons() {
-  const currentIndex = allFacts.findIndex(f => f.Ano === currentYear);
+  const currentIndex = allFacts.findIndex(f => f.ano === currentYear);
 
   prevBtn.disabled = currentIndex === 0;
   nextBtn.disabled = currentIndex === allFacts.length - 1;

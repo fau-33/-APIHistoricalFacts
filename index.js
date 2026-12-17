@@ -1,8 +1,26 @@
 const express = require('express');
-const app = express();
-const { servicoBuscarFatoPorAno } = require('./servico');
-const { fatosHistoricos } = require('./fatos');
+const cors = require('cors');
 const path = require('path');
+const {
+  ANO_MIN,
+  ANO_MAX,
+  servicoValidaAno,
+  servicoBuscarFatoPorAno,
+  servicoBuscarFatosPorTermo,
+} = require('./servico');
+const { fatosHistoricos } = require('./fatos');
+
+const app = express();
+
+// Headers básicos de segurança e CORS
+app.disable('x-powered-by');
+app.use(cors());
+app.use((req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  next();
+});
 
 // 1. Arquivos estáticos (CSS, JS, Imagens)
 app.use(express.static(path.join(__dirname, 'public')));
@@ -12,27 +30,57 @@ app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });
 
-// 3. API - Buscar fato por ano
-app.get('/api/fato', (req, res) => {
-  let anoFato = req.query.ano;
-  let fato = servicoBuscarFatoPorAno(anoFato);
-
-  if (fato) {
-    res.json({ ano: fato });
-  } else {
-    res.status(404).json({ erro: 'Fato não encontrado para o ano informado' });
+function responderFatoPorAno(anoParam, res) {
+  if (!servicoValidaAno(anoParam)) {
+    return res.status(400).json({
+      erro: `Ano inválido ou ausente. Informe um ano numérico entre ${ANO_MIN} e ${ANO_MAX}.`,
+    });
   }
-});
 
-// 4. API - Buscar todos os fatos
+  const fato = servicoBuscarFatoPorAno(anoParam);
+  if (!fato) {
+    return res.status(404).json({
+      erro: 'Fato não encontrado para o ano informado',
+    });
+  }
+
+  return res.json(fato);
+}
+
+// 3. API - Buscar todos os fatos (com suporte a ?busca=termo)
 app.get('/api/fatos', (req, res) => {
-  res.json(fatosHistoricos);
+  const { busca } = req.query;
+  const resultado = busca ? servicoBuscarFatosPorTermo(busca) : fatosHistoricos;
+  res.json(resultado);
 });
 
-// Porta para rodar localmente ou na Vercel
-const PORT = process.env.PORT || 8080;
-app.listen(PORT, () => {
-  console.log(`Server started on port ${PORT}`);
+// 4. API REST - Buscar fato por ano
+app.get('/api/fatos/:ano', (req, res) => {
+  responderFatoPorAno(req.params.ano, res);
 });
+
+// 5. API (compatibilidade) - Buscar fato por ano via query string
+app.get('/api/fato', (req, res) => {
+  responderFatoPorAno(req.query.ano, res);
+});
+
+// 6. Fallback 404 para rotas /api/* inexistentes
+app.use('/api', (req, res) => {
+  res.status(404).json({ erro: 'Rota da API não encontrada' });
+});
+
+// 7. Tratamento global de erro 500
+app.use((err, req, res, next) => {
+  console.error(err);
+  res.status(500).json({ erro: 'Erro interno do servidor' });
+});
+
+// Porta para rodar localmente (não inicia listen em Serverless Function na Vercel)
+const PORT = process.env.PORT || 8080;
+if (require.main === module) {
+  app.listen(PORT, () => {
+    console.log(`Server started on port ${PORT}`);
+  });
+}
 
 module.exports = app;
