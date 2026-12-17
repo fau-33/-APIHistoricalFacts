@@ -1,15 +1,23 @@
 {
   "name": "apihistoricalfacts",
   "version": "1.0.0",
-  "description": "",
+  "description": "API REST e interface web interativa de fatos históricos (1920-2026) em Node.js e Express.",
   "main": "index.js",
   "scripts": {
     "start": "node index.js",
     "dev": "nodemon index.js",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "node --test"
   },
-  "keywords": [],
-  "author": "",
+  "keywords": [
+    "api",
+    "rest",
+    "express",
+    "nodejs",
+    "fatos-historicos",
+    "historia",
+    "vercel"
+  ],
+  "author": "fau-33",
   "license": "ISC",
   "type": "commonjs",
   "dependencies": {

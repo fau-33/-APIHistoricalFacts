@@ -1,119 +1,84 @@
-# 📜 Fatos Históricos (1920 - 2022)
+# 📜 Fatos Históricos (1920–2026)
 
-Uma aplicação web interativa e profissional que permite explorar eventos históricos marcantes ocorridos entre os anos de 1920 e 2022. O projeto conta com uma API robusta desenvolvida em Node.js e um frontend moderno com design premium.
+API REST em **Node.js + Express 5** e interface web interativa para explorar fatos históricos marcantes de **1920 a 2026**, com busca por palavra-chave, navegação por teclado, URL compartilhável (`?ano=YYYY`) e deploy na Vercel.
 
-🚀 **Link do Projeto:** [https://api-historical-facts-iota.vercel.app/](https://api-historical-facts-iota.vercel.app/)
-
----
-
-## ✨ Funcionalidades
-
-- 🕰️ **Linha do Tempo Interativa:** Explore fatos históricos de 1920 a 2022.
-- 🖼️ **Imagens Contextuais:** Cada fato marcante é acompanhado por uma imagem profissional selecionada (via Pexels).
-- 📱 **Design Responsivo:** Interface otimizada para dispositivos móveis, tablets e desktops.
-- 🎨 **Estética Moderna:** Design baseado em Glassmorphism com animações suaves e transições fluidas.
-- 🔍 **API REST:** Endpoints para consulta de fatos por ano específico.
-- ⚡ **Auto-Reload:** Configurado com Nodemon para um desenvolvimento ágil.
+🔗 **Demo:** [https://api-historical-facts-iota.vercel.app/](https://api-historical-facts-iota.vercel.app/)
 
 ---
 
-## 🛠️ Tecnologias Utilizadas
+## 🚀 Execução Local
 
-- **Backend:** Node.js, Express.js
-- **Frontend:** HTML5, CSS3 (Vanilla), JavaScript (ES6+)
-- **Hospedagem:** Vercel
-- **Imagens:** Pexels API/CDN
-- **Design:** Glassmorphism, CSS Animations, Google Fonts (Inter)
+```bash
+git clone https://github.com/fau-33/-APIHistoricalFacts.git
+cd -APIHistoricalFacts
+npm install
+```
 
----
-
-## 🚀 Como Executar o Projeto
-
-1. **Clone o repositório:**
-
-   ```bash
-   git clone https://github.com/fau-33/-APIHistoricalFacts.git
-   ```
-
-2. **Acesse a pasta do projeto:**
-
-   ```bash
-   cd -APIHistoricalFacts
-   ```
-
-3. **Instale as dependências:**
-
-   ```bash
-   npm install
-   ```
-
-4. **Inicie o servidor de desenvolvimento:**
-   ```bash
-   npm run dev
-   ```
-   _O servidor iniciará na porta `8080` ([http://localhost:8080](http://localhost:8080))_
+- **Desenvolvimento (auto-reload):** `npm run dev`
+- **Produção:** `npm start`
+- **Servidor local:** `http://localhost:8080`
 
 ---
 
-## 📡 API Endpoints
+## 🧪 Testes
 
-### Buscar todos os fatos
+Os testes unitários (`servico.js`) e de integração das rotas usam o módulo nativo `node:test`:
 
-`GET /api/fatos`
-Retorna um JSON com todos os fatos históricos cadastrados.
+```bash
+npm test
+```
 
-### Buscar fato por ano
+---
 
-`GET /api/fato?ano=1969`
-| Parâmetro | Tipo | Descrição |
-| :--- | :--- | :--- |
-| `ano` | `query` | O ano do fato histórico (ex: 1969, 1945, 2020) |
+## 📡 Endpoints da API
 
-**Exemplo de Resposta (Status 200):**
+Todos os retornos de fatos seguem o formato camelCase: `{ "ano": number, "fato": string }`.
+
+| Método | Rota | Descrição | Status |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/api/fatos` | Lista todos os fatos históricos (1920–2026) | `200` |
+| `GET` | `/api/fatos?busca=termo` | Filtra fatos por palavra-chave ou ano (ignora acentos e maiúsculas) | `200` |
+| `GET` | `/api/fatos/:ano` | Retorna o fato do ano informado | `200`, `400`, `404` |
+| `GET` | `/api/fato?ano=YYYY` | Rota de compatibilidade para busca por ano | `200`, `400`, `404` |
+| `*` | `/api/*` | Fallback para rotas inexistentes da API | `404` |
+
+> Erros inesperados retornam `500` com `{ "erro": "Erro interno do servidor" }`.
+
+### Exemplos com `curl`
+
+```bash
+# Listar todos os fatos
+curl http://localhost:8080/api/fatos
+
+# Buscar por palavra-chave (sem diferenciar acentos)
+curl "http://localhost:8080/api/fatos?busca=revolucao"
+
+# Buscar por ano (REST)
+curl http://localhost:8080/api/fatos/1969
+
+# Buscar por ano (compatibilidade)
+curl "http://localhost:8080/api/fato?ano=1950"
+```
+
+**Exemplo de resposta (`200 OK`):**
 
 ```json
 {
-  "ano": {
-    "Ano": "1969",
-    "Fato": "Neil Armstrong pisa na Lua"
-  }
+  "ano": 1969,
+  "fato": "Neil Armstrong pisa na Lua"
+}
+```
+
+**Exemplo de erro (`400 Bad Request`):**
+
+```json
+{
+  "erro": "Ano inválido ou ausente. Informe um ano numérico entre 1920 e 2026."
 }
 ```
 
 ---
 
-## 📂 Estrutura do Projeto
-
-```text
-├── public/                 # Arquivos do Frontend
-│   ├── index.html          # Página principal
-│   ├── style.css           # Estilização (Glassmorphism)
-│   └── app.js              # Lógica do frontend e integração com API
-├── index.js                # Servidor Express e rotas
-├── servico.js              # Lógica de negócio (filtros)
-├── fatos.js                # Banco de dados de fatos (JSON)
-├── vercel.json             # Configurações de deploy Vercel
-└── package.json            # Dependências e scripts
-```
-
----
-
-## 🤝 Contribuição
-
-Contribuições são sempre bem-vindas!
-
-1. Faça um Fork do projeto.
-2. Crie uma Branch para sua feature (`git checkout -b feature/nova-feature`).
-3. Commit suas mudanças (`git commit -m 'Adicionando nova feature'`).
-4. Push para a Branch (`git push origin feature/nova-feature`).
-5. Abra um Pull Request.
-
----
-
 ## 📄 Licença
 
-Este projeto está sob a licença ISC.
-
----
-
-Desenvolvido por [fau-33](https://github.com/fau-33) 🚀
+ISC — desenvolvido por [fau-33](https://github.com/fau-33).
