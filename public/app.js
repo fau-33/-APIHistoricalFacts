@@ -31,45 +31,6 @@ const FALLBACK_SVG_DATA_URI =
     '</svg>'
   );
 
-const YEAR_IMAGE_MAP = {
-  '1920': '466685',
-  '1922': '1183992',
-  '1929': '220201',
-  '1950': '1884574',
-  '1960': '1106476',
-  '1969': '41162',
-  '1976': '16129703',
-  '1989': '1548398',
-  '2001': '161901',
-  '2007': '15566567',
-  '2020': '4033148',
-};
-
-const THEME_IMAGE_RULES = [
-  { keywords: ['lua', 'espaco', 'sputnik', 'astronauta', 'eclipse', 'gagarin', 'armstrong'], id: '41162' },
-  { keywords: ['guerra', 'militar', 'batalha', 'ataque', 'invasao', 'pearl harbor', 'normandia', 'capitolio', 'terrorista'], id: '163428' },
-  { keywords: ['copa', 'futebol', 'olimpic', 'mundial', 'bicampeao', 'tricampeao', 'pentacampeao'], id: '1884574' },
-  { keywords: ['computador', 'intel', 'ibm', 'apple', 'google', 'iphone', 'twitter', 'televisao', 'bug do milenio', 'y2k'], id: '15731647' },
-  { keywords: ['dna', 'penicilina', 'hiv', 'covid', 'pandemia', 'transplante', 'clonagem', 'boson', 'cientista'], id: '4033148' },
-  { keywords: ['terremoto', 'tsunami', 'furacao', 'chernobyl', 'incendio', 'clima', 'ozonio', 'cop30', 'paris'], id: '1118873' },
-  { keywords: ['arte', 'star wars', 'filme', 'catedral', 'arquitetura', 'empire state', 'brasilia'], id: '1183992' },
-  { keywords: ['constituicao', 'presidente', 'vargas', 'lula', 'obama', 'kennedy', 'hitler', 'lenin', 'impeachment', 'revolucao', 'independencia', 'uniao europeia', 'plano real', 'euro', 'crise', 'bolsa'], id: '220201' },
-];
-
-const DECADE_IMAGE_MAP = {
-  1920: '466685',
-  1930: '220201',
-  1940: '163428',
-  1950: '1106476',
-  1960: '41162',
-  1970: '16129703',
-  1980: '15852419',
-  1990: '1548398',
-  2000: '15566567',
-  2010: '15080986',
-  2020: '16462412',
-};
-
 function normalizeText(text) {
   return String(text)
     .normalize('NFD')
@@ -286,13 +247,17 @@ function displayFact(fact) {
   factYear.textContent = String(fact.ano);
   factDescription.textContent = fact.fato;
 
-  const imagePath = getImagePath(fact);
+  const imagePath = fact.imagem || FALLBACK_SVG_DATA_URI;
   factImage.alt = `Fato histórico de ${fact.ano}: ${fact.fato}`;
+  factImage.referrerPolicy = 'no-referrer';
+  factImage.loading = 'eager';
 
   if (factImage.src !== imagePath) {
     factImage.classList.add('is-loading');
     factImage.src = imagePath;
-  } else if (factImage.complete && factImage.naturalWidth > 0) {
+  }
+
+  if (factImage.complete && factImage.naturalWidth > 0) {
     factImage.classList.remove('is-loading');
   }
 
@@ -302,30 +267,6 @@ function displayFact(fact) {
 
   // Trigger reflow para animação
   void factCard.offsetWidth;
-}
-
-function buildPexelsUrl(id) {
-  return `https://images.pexels.com/photos/${id}/pexels-photo-${id}.jpeg?auto=compress&cs=tinysrgb&w=800`;
-}
-
-// Obter imagem por ano específico, tema do fato ou década
-function getImagePath(fact) {
-  const yearKey = String(fact.ano);
-  if (YEAR_IMAGE_MAP[yearKey]) {
-    return buildPexelsUrl(YEAR_IMAGE_MAP[yearKey]);
-  }
-
-  const normalizedFact = normalizeText(fact.fato);
-  const matchedTheme = THEME_IMAGE_RULES.find((rule) =>
-    rule.keywords.some((keyword) => normalizedFact.includes(keyword))
-  );
-  if (matchedTheme) {
-    return buildPexelsUrl(matchedTheme.id);
-  }
-
-  const decade = Math.floor(fact.ano / 10) * 10;
-  const decadeId = DECADE_IMAGE_MAP[decade];
-  return decadeId ? buildPexelsUrl(decadeId) : FALLBACK_SVG_DATA_URI;
 }
 
 // Mostrar fato anterior na lista ativa
