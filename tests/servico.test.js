@@ -4,8 +4,11 @@ const {
   ANO_MIN,
   ANO_MAX,
   servicoValidaAno,
+  servicoValidaDecada,
   servicoBuscarFatoPorAno,
   servicoBuscarFatosPorTermo,
+  servicoFiltrarFatos,
+  servicoListarCategorias,
 } = require('../servico');
 const { fatosHistoricos } = require('../fatos');
 
@@ -74,9 +77,88 @@ describe('servico.js', () => {
       assert.equal(resultados[0].ano, 2025);
     });
 
+    it('suporta busca multi-termo combinando campos como ano, fato, categoria, slug e tags', () => {
+      const politica1964 = servicoBuscarFatosPorTermo('politica 1964');
+      assert.ok(politica1964.length > 0);
+      assert.ok(politica1964.some((item) => item.ano === 1964));
+
+      const brasilCopa = servicoBuscarFatosPorTermo('  BRASIL   copa ');
+      assert.ok(brasilCopa.length > 0);
+      assert.ok(brasilCopa.some((item) => item.ano === 1950));
+    });
+
     it('retorna todos os fatos quando o termo está vazio e array vazio quando não há correspondência', () => {
       assert.equal(servicoBuscarFatosPorTermo('').length, fatosHistoricos.length);
       assert.deepEqual(servicoBuscarFatosPorTermo('termo-inexistente-xyz'), []);
+    });
+  });
+
+  describe('servicoFiltrarFatos', () => {
+    it('filtra por categoria por nome ou slug ignorando acentos e maiúsculas', () => {
+      const categorias = servicoListarCategorias();
+      assert.ok(categorias.length > 0);
+
+      const primeira = categorias[0];
+      const porSlug = servicoFiltrarFatos({ categoria: primeira.slug });
+      const porNome = servicoFiltrarFatos({ categoria: primeira.categoria.toUpperCase() });
+
+      assert.equal(porSlug.length, primeira.total);
+      assert.equal(porNome.length, primeira.total);
+    });
+
+    it('filtra por década (ex.: 1960 retorna fatos de 1960 a 1969)', () => {
+      const decada1960 = servicoFiltrarFatos({ decada: 1960 });
+      assert.ok(decada1960.length > 0);
+      assert.ok(decada1960.every((item) => item.ano >= 1960 && item.ano <= 1969));
+    });
+
+    it('combina filtros de categoria, década e busca', () => {
+      const combinados = servicoFiltrarFatos({
+        categoria: 'politica',
+        decada: '1960',
+      });
+      assert.ok(combinados.length > 0);
+      assert.ok(combinados.every((item) => item.ano >= 1960 && item.ano <= 1969));
+      assert.ok(combinados.some((item) => item.ano === 1964));
+
+      const comBusca = servicoFiltrarFatos({
+        categoria: 'politica',
+        decada: '1960',
+        busca: '1964',
+      });
+      assert.equal(comBusca.length, 1);
+      assert.equal(comBusca[0].ano, 1964);
+    });
+
+    it('valida década numérica corretamente', () => {
+      assert.equal(servicoValidaDecada(1960), true);
+      assert.equal(servicoValidaDecada('1960'), true);
+      assert.equal(servicoValidaDecada('abc'), false);
+      assert.equal(servicoValidaDecada('1960s'), false);
+      assert.equal(servicoValidaDecada(''), false);
+    });
+  });
+
+  describe('servicoListarCategorias', () => {
+    it('retorna temas ordenados com categoria, slug e total somando todos os fatos', () => {
+      const categorias = servicoListarCategorias();
+      assert.ok(categorias.length > 0);
+
+      let soma = 0;
+      for (const item of categorias) {
+        assert.equal(typeof item.categoria, 'string');
+        assert.equal(typeof item.slug, 'string');
+        assert.equal(typeof item.total, 'number');
+        assert.ok(item.total > 0);
+        soma += item.total;
+      }
+
+      assert.equal(soma, fatosHistoricos.length);
+
+      const ordenadas = [...categorias].sort((a, b) =>
+        a.categoria.localeCompare(b.categoria, 'pt-BR')
+      );
+      assert.deepEqual(categorias, ordenadas);
     });
   });
 });

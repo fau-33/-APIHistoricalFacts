@@ -5,10 +5,11 @@ const {
   ANO_MIN,
   ANO_MAX,
   servicoValidaAno,
+  servicoValidaDecada,
   servicoBuscarFatoPorAno,
-  servicoBuscarFatosPorTermo,
+  servicoFiltrarFatos,
+  servicoListarCategorias,
 } = require('./servico');
-const { fatosHistoricos } = require('./fatos');
 
 const app = express();
 
@@ -47,11 +48,23 @@ function responderFatoPorAno(anoParam, res) {
   return res.json(fato);
 }
 
-// 3. API - Buscar todos os fatos (com suporte a ?busca=termo)
+// 3. API - Buscar todos os fatos (com suporte a ?busca=, ?categoria= e ?decada=)
 app.get('/api/fatos', (req, res) => {
-  const { busca } = req.query;
-  const resultado = busca ? servicoBuscarFatosPorTermo(busca) : fatosHistoricos;
-  res.json(resultado);
+  const { busca, categoria, decada } = req.query;
+
+  if (decada !== undefined && String(decada).trim() !== '' && !servicoValidaDecada(decada)) {
+    return res.status(400).json({
+      erro: 'Década inválida. Informe um valor numérico (ex.: 1960).',
+    });
+  }
+
+  const resultado = servicoFiltrarFatos({ busca, categoria, decada });
+  return res.json(resultado);
+});
+
+// 4. API - Listar categorias com contagem de fatos
+app.get('/api/categorias', (req, res) => {
+  res.json(servicoListarCategorias());
 });
 
 // 4. API REST - Buscar fato por ano
