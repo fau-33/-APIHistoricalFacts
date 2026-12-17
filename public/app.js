@@ -13,8 +13,11 @@ const errorState = document.getElementById('errorState');
 const errorMessage = document.getElementById('errorMessage');
 const factCard = document.getElementById('factCard');
 const factYear = document.getElementById('factYear');
+const decadeBadge = document.getElementById('decadeBadge');
+const categoryBadge = document.getElementById('categoryBadge');
 const factDescription = document.getElementById('factDescription');
 const factImage = document.getElementById('factImage');
+const factImageContainer = factImage ? factImage.closest('.fact-image-container') : null;
 const prevBtn = document.getElementById('prevBtn');
 const nextBtn = document.getElementById('nextBtn');
 
@@ -202,8 +205,46 @@ function handleKeyDown(event) {
   }
 }
 
+function setImageLoading(isLoading) {
+  if (factImage) {
+    factImage.classList.toggle('is-loading', isLoading);
+  }
+  if (factImageContainer) {
+    factImageContainer.classList.toggle('is-loading', isLoading);
+  }
+}
+
+function formatDecade(year) {
+  return `Anos ${Math.floor(Number(year) / 10) * 10}`;
+}
+
+function toCategorySlug(category) {
+  return normalizeText(category)
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
+function updateFactBadges(fact) {
+  if (decadeBadge) {
+    decadeBadge.textContent = formatDecade(fact.ano);
+  }
+
+  if (categoryBadge) {
+    const rawCategory = typeof fact.categoria === 'string' ? fact.categoria.trim() : '';
+    if (rawCategory) {
+      categoryBadge.textContent = rawCategory;
+      categoryBadge.dataset.category = toCategorySlug(rawCategory);
+      categoryBadge.classList.remove('hidden');
+    } else {
+      categoryBadge.textContent = '';
+      delete categoryBadge.dataset.category;
+      categoryBadge.classList.add('hidden');
+    }
+  }
+}
+
 function handleImageLoad() {
-  factImage.classList.remove('is-loading');
+  setImageLoading(false);
 }
 
 // Fallback seguro (SVG inline) se a imagem externa falhar
@@ -211,7 +252,7 @@ function handleImageError() {
   if (factImage.src !== FALLBACK_SVG_DATA_URI) {
     factImage.src = FALLBACK_SVG_DATA_URI;
   }
-  factImage.classList.remove('is-loading');
+  setImageLoading(false);
 }
 
 // Selecionar e exibir fato a partir dos dados em memória
@@ -245,6 +286,7 @@ function syncUrlWithYear(year) {
 // Exibir fato na tela usando textContent (prevenção XSS)
 function displayFact(fact) {
   factYear.textContent = String(fact.ano);
+  updateFactBadges(fact);
   factDescription.textContent = fact.fato;
 
   const imagePath = fact.imagem || FALLBACK_SVG_DATA_URI;
@@ -253,12 +295,12 @@ function displayFact(fact) {
   factImage.loading = 'eager';
 
   if (factImage.src !== imagePath) {
-    factImage.classList.add('is-loading');
+    setImageLoading(true);
     factImage.src = imagePath;
   }
 
   if (factImage.complete && factImage.naturalWidth > 0) {
-    factImage.classList.remove('is-loading');
+    setImageLoading(false);
   }
 
   hideLoading();
