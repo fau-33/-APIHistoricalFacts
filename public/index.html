@@ -41,15 +41,21 @@
                 <label for="yearSelect" class="year-label">Selecione um ano:</label>
                 <div class="selector-controls">
                     <div class="search-wrapper">
-                        <label for="searchInput" class="sr-only">Buscar fato histórico por palavra-chave ou ano</label>
+                        <label for="searchInput" class="sr-only">Buscar fato histórico por tema, palavra ou ano</label>
                         <input
                             id="searchInput"
                             type="search"
                             class="search-input"
-                            placeholder="Buscar por tema ou ano..."
+                            placeholder="Buscar por tema, palavra ou ano (ex.: política 1964, copa)"
                             autocomplete="off"
-                            aria-label="Buscar fato histórico por palavra-chave ou ano"
+                            aria-label="Buscar fato histórico por tema, palavra ou ano"
                         >
+                    </div>
+                    <div class="select-wrapper decade-wrapper">
+                        <label for="decadeSelect" class="sr-only">Filtrar por década</label>
+                        <select id="decadeSelect" name="decada" class="year-select decade-select" aria-label="Filtrar por década">
+                            <option value="">Todas as décadas</option>
+                        </select>
                     </div>
                     <div class="select-wrapper">
                         <select id="yearSelect" name="ano" class="year-select" aria-label="Selecione um ano histórico">
@@ -61,7 +67,11 @@
                         <span>Fato aleatório</span>
                     </button>
                 </div>
-                <p id="searchFeedback" class="search-feedback hidden" aria-live="polite"></p>
+                <div id="categoryChips" class="category-chips" role="group" aria-label="Filtrar por categoria"></div>
+                <div id="filterFeedbackRow" class="filter-feedback-row hidden">
+                    <p id="searchFeedback" class="search-feedback" aria-live="polite"></p>
+                    <button id="clearFiltersBtn" type="button" class="clear-filters-btn hidden">Limpar filtros</button>
+                </div>
             </div>
 
             <!-- Loading State -->

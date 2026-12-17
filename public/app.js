@@ -2,10 +2,17 @@
 let allFacts = [];
 let filteredFacts = [];
 let currentYear = null;
+let selectedCategory = '';
+let selectedDecade = '';
+let searchQuery = '';
 
 // Elementos DOM
 const searchInput = document.getElementById('searchInput');
+const filterFeedbackRow = document.getElementById('filterFeedbackRow');
 const searchFeedback = document.getElementById('searchFeedback');
+const clearFiltersBtn = document.getElementById('clearFiltersBtn');
+const decadeSelect = document.getElementById('decadeSelect');
+const categoryChips = document.getElementById('categoryChips');
 const yearSelect = document.getElementById('yearSelect');
 const randomBtn = document.getElementById('randomBtn');
 const loadingState = document.getElementById('loadingState');
@@ -47,6 +54,8 @@ async function init() {
   try {
     await loadAllFacts();
     filteredFacts = [...allFacts];
+    populateDecadeSelect(allFacts);
+    renderCategoryChips(allFacts);
     populateYearSelect(filteredFacts);
     setupEventListeners();
     loadInitialFact();
@@ -71,6 +80,78 @@ async function loadAllFacts() {
   allFacts = data;
 }
 
+// Popular o select de décadas a partir dos fatos carregados
+function populateDecadeSelect(facts) {
+  if (!decadeSelect) return;
+
+  decadeSelect.replaceChildren();
+  const defaultOption = document.createElement('option');
+  defaultOption.value = '';
+  defaultOption.textContent = 'Todas as décadas';
+  decadeSelect.appendChild(defaultOption);
+
+  const decades = Array.from(
+    new Set(facts.map((fact) => Math.floor(Number(fact.ano) / 10) * 10))
+  ).sort((a, b) => a - b);
+
+  decades.forEach((decade) => {
+    const option = document.createElement('option');
+    option.value = String(decade);
+    option.textContent = `Anos ${decade}`;
+    decadeSelect.appendChild(option);
+  });
+}
+
+// Renderizar faixa de chips de categorias com contadores
+function renderCategoryChips(facts) {
+  if (!categoryChips) return;
+
+  categoryChips.replaceChildren();
+
+  const countsBySlug = new Map();
+  facts.forEach((fact) => {
+    const label = typeof fact.categoria === 'string' ? fact.categoria.trim() : '';
+    const slug = fact.categoriaSlug || (label ? toCategorySlug(label) : '');
+    if (!slug || !label) return;
+
+    if (!countsBySlug.has(slug)) {
+      countsBySlug.set(slug, { categoria: label, slug, total: 0 });
+    }
+    countsBySlug.get(slug).total += 1;
+  });
+
+  const categories = Array.from(countsBySlug.values()).sort((a, b) =>
+    a.categoria.localeCompare(b.categoria, 'pt-BR')
+  );
+
+  const allChip = document.createElement('button');
+  allChip.type = 'button';
+  allChip.className = 'category-chip';
+  allChip.dataset.category = '';
+  allChip.setAttribute('aria-pressed', selectedCategory === '' ? 'true' : 'false');
+  allChip.textContent = `Todos (${facts.length})`;
+  categoryChips.appendChild(allChip);
+
+  categories.forEach((cat) => {
+    const chip = document.createElement('button');
+    chip.type = 'button';
+    chip.className = 'category-chip';
+    chip.dataset.category = cat.slug;
+    chip.setAttribute('aria-pressed', selectedCategory === cat.slug ? 'true' : 'false');
+    chip.textContent = `${cat.categoria} (${cat.total})`;
+    categoryChips.appendChild(chip);
+  });
+}
+
+function updateActiveCategoryChip() {
+  if (!categoryChips) return;
+  const chips = categoryChips.querySelectorAll('.category-chip');
+  chips.forEach((chip) => {
+    const isActive = (chip.dataset.category || '') === selectedCategory;
+    chip.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+  });
+}
+
 // Popular o select com os anos disponíveis na lista atual
 function populateYearSelect(facts) {
   yearSelect.replaceChildren();
@@ -91,7 +172,10 @@ function populateYearSelect(facts) {
 // Configurar event listeners
 function setupEventListeners() {
   if (yearSelect) yearSelect.addEventListener('change', handleYearChange);
+  if (decadeSelect) decadeSelect.addEventListener('change', handleDecadeChange);
   if (searchInput) searchInput.addEventListener('input', handleSearchInput);
+  if (categoryChips) categoryChips.addEventListener('click', handleCategoryChipClick);
+  if (clearFiltersBtn) clearFiltersBtn.addEventListener('click', clearFilters);
   if (prevBtn) prevBtn.addEventListener('click', showPreviousFact);
   if (nextBtn) nextBtn.addEventListener('click', showNextFact);
   if (randomBtn) randomBtn.addEventListener('click', showRandomFact);
@@ -120,59 +204,129 @@ function loadInitialFact() {
   selectFactByYear(initialFact.ano);
 }
 
-// Filtrar fatos em memória por palavra-chave ou ano
+function extractSearchTerms(query) {
+  return normalizeText(String(query || '').trim())
+    .split(/\s+/)
+    .filter(Boolean);
+}
+
+function matchesSearchTerms(fact, terms) {
+  if (!terms.length) return true;
+
+  const fields = [
+    String(fact.ano ?? ''),
+    normalizeText(fact.fato ?? ''),
+    normalizeText(fact.categoria ?? ''),
+    normalizeText(fact.categoriaSlug ?? ''),
+    ...(Array.isArray(fact.tags) ? fact.tags.map((tag) => normalizeText(tag)) : []),
+  ];
+
+  return terms.every((term) => fields.some((field) => field.includes(term)));
+}
+
 function handleSearchInput(event) {
-  const query = event.target.value.trim();
+  searchQuery = event.target.value.trim();
+  applyFilters();
+}
 
-  if (!query) {
-    filteredFacts = [...allFacts];
-    populateYearSelect(filteredFacts);
-    updateSearchFeedback('');
-    if (currentYear !== null) {
-      yearSelect.value = String(currentYear);
-      updateNavigationButtons();
-    } else if (filteredFacts.length) {
-      selectFactByYear(filteredFacts[filteredFacts.length - 1].ano);
+function handleDecadeChange(event) {
+  selectedDecade = event.target.value;
+  applyFilters();
+}
+
+function handleCategoryChipClick(event) {
+  const chip = event.target.closest('.category-chip');
+  if (!chip) return;
+
+  const clickedSlug = chip.dataset.category || '';
+  selectedCategory = clickedSlug;
+  updateActiveCategoryChip();
+  applyFilters();
+}
+
+function clearFilters() {
+  searchQuery = '';
+  selectedCategory = '';
+  selectedDecade = '';
+
+  if (searchInput) searchInput.value = '';
+  if (decadeSelect) decadeSelect.value = '';
+  updateActiveCategoryChip();
+  applyFilters();
+}
+
+// Combinar busca multi-termo, categoria e década em memória
+function applyFilters() {
+  const terms = extractSearchTerms(searchQuery);
+  const decadeNum = selectedDecade ? Number(selectedDecade) : null;
+  const hasActiveFilters = Boolean(terms.length || selectedCategory || selectedDecade);
+
+  filteredFacts = allFacts.filter((fact) => {
+    if (terms.length && !matchesSearchTerms(fact, terms)) {
+      return false;
     }
-    return;
-  }
 
-  const normalizedQuery = normalizeText(query);
-  filteredFacts = allFacts.filter(
-    (fact) =>
-      normalizeText(fact.fato).includes(normalizedQuery) ||
-      String(fact.ano).includes(normalizedQuery)
-  );
+    if (selectedCategory) {
+      const factSlug = fact.categoriaSlug || toCategorySlug(fact.categoria || '');
+      if (factSlug !== selectedCategory) {
+        return false;
+      }
+    }
+
+    if (decadeNum !== null) {
+      const factDecade = Math.floor(Number(fact.ano) / 10) * 10;
+      if (factDecade !== decadeNum) {
+        return false;
+      }
+    }
+
+    return true;
+  });
 
   populateYearSelect(filteredFacts);
 
   if (!filteredFacts.length) {
-    updateSearchFeedback(`Nenhum fato encontrado para "${query}".`, true);
+    updateSearchFeedback('Nenhum fato encontrado para os filtros aplicados.', true);
     factCard.classList.add('hidden');
     prevBtn.disabled = true;
     nextBtn.disabled = true;
+    if (randomBtn) randomBtn.disabled = true;
     return;
   }
 
-  const label = filteredFacts.length === 1 ? 'fato encontrado' : 'fatos encontrados';
-  updateSearchFeedback(`${filteredFacts.length} ${label} para "${query}".`, false);
+  if (randomBtn) randomBtn.disabled = false;
+
+  if (hasActiveFilters) {
+    const label = filteredFacts.length === 1 ? 'fato encontrado' : 'fatos encontrados';
+    updateSearchFeedback(`${filteredFacts.length} ${label}.`, false);
+  } else {
+    updateSearchFeedback('');
+  }
 
   const currentStillVisible = filteredFacts.some((f) => f.ano === currentYear);
-  const targetYear = currentStillVisible ? currentYear : filteredFacts[0].ano;
-  selectFactByYear(targetYear);
+  if (currentStillVisible) {
+    selectFactByYear(currentYear);
+  } else {
+    const fallbackFact = hasActiveFilters
+      ? filteredFacts[0]
+      : filteredFacts[filteredFacts.length - 1];
+    selectFactByYear(fallbackFact.ano);
+  }
 }
 
 function updateSearchFeedback(message, isEmpty = false) {
   if (!message) {
     searchFeedback.textContent = '';
-    searchFeedback.classList.add('hidden');
     searchFeedback.classList.remove('is-empty');
+    if (clearFiltersBtn) clearFiltersBtn.classList.add('hidden');
+    if (filterFeedbackRow) filterFeedbackRow.classList.add('hidden');
     return;
   }
 
   searchFeedback.textContent = message;
-  searchFeedback.classList.remove('hidden');
   searchFeedback.classList.toggle('is-empty', isEmpty);
+  if (clearFiltersBtn) clearFiltersBtn.classList.toggle('hidden', !isEmpty);
+  if (filterFeedbackRow) filterFeedbackRow.classList.remove('hidden');
 }
 
 // Handler para mudança de ano no select
@@ -233,7 +387,7 @@ function updateFactBadges(fact) {
     const rawCategory = typeof fact.categoria === 'string' ? fact.categoria.trim() : '';
     if (rawCategory) {
       categoryBadge.textContent = rawCategory;
-      categoryBadge.dataset.category = toCategorySlug(rawCategory);
+      categoryBadge.dataset.category = fact.categoriaSlug || toCategorySlug(rawCategory);
       categoryBadge.classList.remove('hidden');
     } else {
       categoryBadge.textContent = '';
@@ -313,7 +467,7 @@ function displayFact(fact) {
 
 // Mostrar fato anterior na lista ativa
 function showPreviousFact() {
-  const list = filteredFacts.length ? filteredFacts : allFacts;
+  const list = filteredFacts;
   const currentIndex = list.findIndex((f) => f.ano === currentYear);
   if (currentIndex > 0) {
     selectFactByYear(list[currentIndex - 1].ano);
@@ -322,7 +476,7 @@ function showPreviousFact() {
 
 // Mostrar próximo fato na lista ativa
 function showNextFact() {
-  const list = filteredFacts.length ? filteredFacts : allFacts;
+  const list = filteredFacts;
   const currentIndex = list.findIndex((f) => f.ano === currentYear);
   if (currentIndex >= 0 && currentIndex < list.length - 1) {
     selectFactByYear(list[currentIndex + 1].ano);
@@ -331,7 +485,7 @@ function showNextFact() {
 
 // Mostrar fato aleatório a partir da lista ativa em memória
 function showRandomFact() {
-  const list = filteredFacts.length ? filteredFacts : allFacts;
+  const list = filteredFacts;
   if (!list.length) return;
   if (list.length === 1) {
     selectFactByYear(list[0].ano);
@@ -349,7 +503,7 @@ function showRandomFact() {
 
 // Atualizar estado dos botões de navegação
 function updateNavigationButtons() {
-  const list = filteredFacts.length ? filteredFacts : allFacts;
+  const list = filteredFacts;
   const currentIndex = list.findIndex((f) => f.ano === currentYear);
 
   prevBtn.disabled = currentIndex <= 0;
