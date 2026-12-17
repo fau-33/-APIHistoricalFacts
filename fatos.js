@@ -1,5 +1,5 @@
 const fatosHistoricos = [
-  { "Ano": "1920", "Fato": "As mulheres ganham o direito ao voto no EUA" },
+  { "Ano": "1920", "Fato": "As mulheres ganham o direito ao voto nos EUA" },
   { "Ano": "1921", "Fato": "Fundação do Partido Comunista Chinês" },
   { "Ano": "1922", "Fato": "Semana de Arte Moderna no Brasil" },
   { "Ano": "1923", "Fato": "Grande terremoto de Kanto devasta Tóquio" },
@@ -29,7 +29,7 @@ const fatosHistoricos = [
   { "Ano": "1947", "Fato": "Independência da Índia" },
   { "Ano": "1948", "Fato": "Criação do Estado de Israel" },
   { "Ano": "1949", "Fato": "Fundação da República Popular da China" },
-  { "Ano": "1950", "Fato": "Brasil vence a Copa do Mundo (Maracanazo)" },
+  { "Ano": "1950", "Fato": "Uruguai vence o Brasil na final da Copa do Mundo (Maracanazo)" },
   { "Ano": "1951", "Fato": "Getúlio Vargas retorna à presidência do Brasil" },
   { "Ano": "1952", "Fato": "Elizabeth II torna-se rainha do Reino Unido" },
   { "Ano": "1953", "Fato": "Descoberta da estrutura do DNA" },
@@ -46,7 +46,7 @@ const fatosHistoricos = [
   { "Ano": "1964", "Fato": "Golpe militar no Brasil" },
   { "Ano": "1965", "Fato": "Início da Guerra do Vietnã com tropas americanas" },
   { "Ano": "1966", "Fato": "Revolução Cultural Chinesa" },
-  { "Ano": "1967", "Fato": "Primeira transplante de coração humano" },
+  { "Ano": "1967", "Fato": "Primeiro transplante de coração humano" },
   { "Ano": "1968", "Fato": "Movimento estudantil de Maio de 68 na França" },
   { "Ano": "1969", "Fato": "Neil Armstrong pisa na Lua" },
   { "Ano": "1970", "Fato": "Brasil tricampeão mundial de futebol" },
@@ -101,7 +101,11 @@ const fatosHistoricos = [
   { "Ano": "2019", "Fato": "Incêndio na Catedral de Notre-Dame" },
   { "Ano": "2020", "Fato": "Pandemia de COVID-19" },
   { "Ano": "2021", "Fato": "Invasão do Capitólio dos EUA" },
-  { "Ano": "2022", "Fato": "Invasão russa da Ucrânia" }
+  { "Ano": "2022", "Fato": "Invasão russa da Ucrânia" },
+  { "Ano": "2023", "Fato": "OMS declara o fim da emergência global da COVID-19" },
+  { "Ano": "2024", "Fato": "Jogos Olímpicos de Verão em Paris" },
+  { "Ano": "2025", "Fato": "COP30 é realizada em Belém do Pará, no Brasil" },
+  { "Ano": "2026", "Fato": "Copa do Mundo FIFA nos EUA, México e Canadá com 48 seleções" }
 ]
 
 module.exports = { fatosHistoricos };
