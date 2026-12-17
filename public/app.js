@@ -57,6 +57,9 @@ async function init() {
     populateDecadeSelect(allFacts);
     renderCategoryChips(allFacts);
     populateYearSelect(filteredFacts);
+    if (window.QuizUI && typeof window.QuizUI.init === 'function') {
+      window.QuizUI.init(allFacts);
+    }
     setupEventListeners();
     loadInitialFact();
   } catch (error) {
@@ -337,8 +340,12 @@ function handleYearChange(event) {
   }
 }
 
-// Navegação pelo teclado (← / →), ignorando campos de formulário
+// Navegação pelo teclado (← / →), ignorando campos de formulário e aba Quiz
 function handleKeyDown(event) {
+  if (window.QuizUI && typeof window.QuizUI.isQuizActive === 'function' && window.QuizUI.isQuizActive()) {
+    return;
+  }
+
   const active = document.activeElement;
   const tag = active ? active.tagName : '';
   if (

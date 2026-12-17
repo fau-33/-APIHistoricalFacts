@@ -36,6 +36,45 @@
 
     <main class="main-content">
         <div class="container">
+            <!-- Barra de Alternância de Modo -->
+            <div class="mode-tabs" role="tablist" aria-label="Modo de visualização">
+                <button
+                    id="tabExplore"
+                    type="button"
+                    class="mode-tab"
+                    role="tab"
+                    aria-selected="true"
+                    aria-controls="exploreSection"
+                >
+                    Explorar
+                </button>
+                <button
+                    id="tabQuiz"
+                    type="button"
+                    class="mode-tab"
+                    role="tab"
+                    aria-selected="false"
+                    aria-controls="quizSection"
+                >
+                    Quiz (10 perguntas)
+                </button>
+            </div>
+
+            <!-- Loading State -->
+            <div id="loadingState" class="loading-state hidden">
+                <div class="spinner"></div>
+                <p>Carregando fato histórico...</p>
+            </div>
+
+            <!-- Error State -->
+            <div id="errorState" class="error-state hidden">
+                <div class="error-icon">⚠️</div>
+                <h3>Ops! Algo deu errado</h3>
+                <p id="errorMessage"></p>
+            </div>
+
+            <!-- Modo Explorar -->
+            <section id="exploreSection" role="tabpanel" aria-labelledby="tabExplore">
             <!-- Seletor de Ano e Busca -->
             <div class="year-selector-container">
                 <label for="yearSelect" class="year-label">Selecione um ano:</label>
@@ -74,19 +113,6 @@
                 </div>
             </div>
 
-            <!-- Loading State -->
-            <div id="loadingState" class="loading-state hidden">
-                <div class="spinner"></div>
-                <p>Carregando fato histórico...</p>
-            </div>
-
-            <!-- Error State -->
-            <div id="errorState" class="error-state hidden">
-                <div class="error-icon">⚠️</div>
-                <h3>Ops! Algo deu errado</h3>
-                <p id="errorMessage"></p>
-            </div>
-
             <!-- Fact Card -->
             <div id="factCard" class="fact-card hidden" aria-live="polite">
                 <div class="fact-image-container">
@@ -122,6 +148,95 @@
             <div class="timeline-info">
                 <p>💡 Use as setas do teclado (← / →), os botões de navegação ou selecione um ano específico para explorar a história</p>
             </div>
+            </section>
+
+            <!-- Modo Quiz -->
+            <section id="quizSection" class="quiz-section hidden" role="tabpanel" aria-labelledby="tabQuiz">
+                <div class="quiz-controls">
+                    <div class="select-wrapper quiz-theme-wrapper">
+                        <label for="quizThemeSelect" class="sr-only">Selecionar tema do quiz</label>
+                        <select id="quizThemeSelect" name="temaQuiz" class="year-select quiz-theme-select" aria-label="Selecionar tema do quiz">
+                            <option value="">Todos os temas</option>
+                        </select>
+                    </div>
+                    <button id="quizRestartBtn" type="button" class="random-btn quiz-restart-btn">
+                        Iniciar / Reiniciar Quiz
+                    </button>
+                </div>
+
+                <div class="quiz-status-bar" aria-live="polite">
+                    <div class="quiz-stat">
+                        <span class="quiz-stat-label">Pergunta</span>
+                        <strong id="quizProgress" class="quiz-stat-value">0/10</strong>
+                    </div>
+                    <div class="quiz-stat">
+                        <span class="quiz-stat-label">Pontos</span>
+                        <strong id="quizScore" class="quiz-stat-value">0</strong>
+                    </div>
+                    <div class="quiz-stat">
+                        <span class="quiz-stat-label">Sequência</span>
+                        <strong id="quizStreak" class="quiz-stat-value">0</strong>
+                    </div>
+                    <div class="quiz-stat">
+                        <span class="quiz-stat-label">Recorde</span>
+                        <strong id="quizRecord" class="quiz-stat-value">0</strong>
+                    </div>
+                </div>
+
+                <!-- Card do Quiz -->
+                <div id="quizCard" class="fact-card quiz-card hidden" aria-live="polite">
+                    <div class="fact-image-container">
+                        <img id="quizImage" src="" alt="Imagem ilustrativa da pergunta do quiz" class="fact-image" referrerpolicy="no-referrer" loading="eager">
+                        <div class="image-overlay"></div>
+                    </div>
+
+                    <div class="fact-content">
+                        <div class="fact-meta">
+                            <span id="quizCategoryBadge" class="meta-badge category-badge hidden"></span>
+                        </div>
+
+                        <h2 id="quizQuestion" class="fact-description quiz-question"></h2>
+
+                        <div id="quizOptions" class="quiz-options" role="group" aria-label="Alternativas de ano"></div>
+
+                        <p id="quizFeedback" class="quiz-feedback hidden" aria-live="polite"></p>
+
+                        <div class="quiz-actions">
+                            <button id="quizNextBtn" type="button" class="nav-btn quiz-next-btn hidden">
+                                <span id="quizNextBtnText" class="btn-text">Próxima pergunta</span>
+                                <span class="btn-icon" aria-hidden="true">→</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Resumo Final do Quiz -->
+                <div id="quizSummary" class="quiz-summary hidden" aria-live="polite">
+                    <span id="quizNewRecordBadge" class="quiz-new-record hidden">🏆 Novo recorde!</span>
+                    <h2 class="quiz-summary-title">Quiz concluído!</h2>
+                    <div class="quiz-summary-grid">
+                        <div class="quiz-summary-item">
+                            <span class="quiz-stat-label">Pontuação total</span>
+                            <strong id="quizSummaryScore" class="quiz-summary-value">0</strong>
+                        </div>
+                        <div class="quiz-summary-item">
+                            <span class="quiz-stat-label">Acertos</span>
+                            <strong id="quizSummaryHits" class="quiz-summary-value is-hit">0</strong>
+                        </div>
+                        <div class="quiz-summary-item">
+                            <span class="quiz-stat-label">Erros</span>
+                            <strong id="quizSummaryMisses" class="quiz-summary-value is-miss">0</strong>
+                        </div>
+                        <div class="quiz-summary-item">
+                            <span class="quiz-stat-label">Melhor sequência</span>
+                            <strong id="quizSummaryBestStreak" class="quiz-summary-value">0</strong>
+                        </div>
+                    </div>
+                    <button id="quizPlayAgainBtn" type="button" class="nav-btn quiz-play-again-btn">
+                        Jogar novamente
+                    </button>
+                </div>
+            </section>
         </div>
     </main>
 
@@ -131,6 +246,8 @@
         </div>
     </footer>
 
+    <script src="quiz-logic.js"></script>
+    <script src="quiz-ui.js"></script>
     <script src="app.js"></script>
 </body>
 </html>
