@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Fatos Históricos | 1920-2022</title>
+    <title>Fatos Históricos | 1920-2026</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&display=swap" rel="stylesheet">
@@ -17,7 +17,7 @@
             <h1 class="title">
                 <span class="title-icon">📜</span>
                 Fatos Históricos
-                <span class="title-year">1920-2022</span>
+                <span class="title-year">1920-2026</span>
             </h1>
             <p class="subtitle">Explore os momentos que marcaram a história</p>
         </div>
@@ -28,10 +28,16 @@
             <!-- Seletor de Ano -->
             <div class="year-selector-container">
                 <label for="yearSelect" class="year-label">Selecione um ano:</label>
-                <div class="select-wrapper">
-                    <select id="yearSelect" class="year-select">
-                        <option value="">Escolha um ano...</option>
-                    </select>
+                <div class="selector-controls">
+                    <div class="select-wrapper">
+                        <select id="yearSelect" name="ano" class="year-select" aria-label="Selecione um ano histórico">
+                            <option value="">Escolha um ano...</option>
+                        </select>
+                    </div>
+                    <button id="randomBtn" type="button" class="random-btn" aria-label="Mostrar um fato histórico aleatório">
+                        <span aria-hidden="true">🎲</span>
+                        <span>Fato aleatório</span>
+                    </button>
                 </div>
             </div>
 
@@ -49,7 +55,7 @@
             </div>
 
             <!-- Fact Card -->
-            <div id="factCard" class="fact-card hidden">
+            <div id="factCard" class="fact-card hidden" aria-live="polite">
                 <div class="fact-image-container">
                     <img id="factImage" src="" alt="Imagem do fato histórico" class="fact-image">
                     <div class="image-overlay"></div>
@@ -77,7 +83,7 @@
 
             <!-- Timeline Info -->
             <div class="timeline-info">
-                <p>💡 Use os botões de navegação ou selecione um ano específico para explorar a história</p>
+                <p>💡 Use as setas do teclado (← / →), os botões de navegação ou selecione um ano específico para explorar a história</p>
             </div>
         </div>
     </main>

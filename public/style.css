@@ -21,8 +21,8 @@
   /* Dark Mode Colors */
   --bg-dark: hsl(230, 25%, 8%);
   --bg-dark-secondary: hsl(230, 20%, 12%);
-  --text-light: hsl(0, 0%, 95%);
-  --text-muted: hsl(0, 0%, 70%);
+  --text-light: hsl(0, 0%, 96%);
+  --text-muted: hsl(0, 0%, 78%);
 
   /* Gradients */
   --gradient-primary: linear-gradient(
@@ -46,7 +46,7 @@
   --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.3);
   --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.4);
   --shadow-lg: 0 8px 32px rgba(0, 0, 0, 0.5);
-  --shadow-glow: 0 0 20px rgba(var(--primary-hue), 75%, 60%, 0.3);
+  --shadow-glow: 0 0 20px hsla(var(--primary-hue), 75%, 60%, 0.35);
 
   /* Spacing */
   --spacing-xs: 0.5rem;
@@ -206,9 +206,20 @@ body {
   text-align: center;
 }
 
-.select-wrapper {
-  max-width: 400px;
+.selector-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-sm);
+  max-width: 560px;
   margin: 0 auto;
+  flex-wrap: wrap;
+}
+
+.select-wrapper {
+  flex: 1;
+  min-width: 240px;
+  max-width: 340px;
   position: relative;
 }
 
@@ -219,7 +230,7 @@ body {
   top: 50%;
   transform: translateY(-50%);
   pointer-events: none;
-  color: var(--primary);
+  color: var(--primary-light);
   font-size: 0.8rem;
 }
 
@@ -230,9 +241,9 @@ body {
   font-family: inherit;
   font-weight: 600;
   color: var(--text-light);
-  background: rgba(255, 255, 255, 0.05);
+  background: rgba(20, 24, 42, 0.72);
   backdrop-filter: blur(10px);
-  border: 2px solid rgba(255, 255, 255, 0.1);
+  border: 2px solid rgba(255, 255, 255, 0.16);
   border-radius: var(--radius-full);
   cursor: pointer;
   transition: all var(--transition-normal);
@@ -242,15 +253,48 @@ body {
 }
 
 .year-select:hover {
-  background: rgba(255, 255, 255, 0.08);
+  background: rgba(28, 34, 58, 0.85);
   border-color: var(--primary);
-  box-shadow: 0 0 20px rgba(var(--primary-hue), 75%, 60%, 0.2);
+  box-shadow: 0 0 20px hsla(var(--primary-hue), 75%, 60%, 0.25);
 }
 
 .year-select:focus {
   outline: none;
   border-color: var(--primary);
-  box-shadow: 0 0 0 4px rgba(var(--primary-hue), 75%, 60%, 0.2);
+  box-shadow: 0 0 0 4px hsla(var(--primary-hue), 75%, 60%, 0.25);
+}
+
+.random-btn {
+  padding: 1rem 1.5rem;
+  font-size: 1rem;
+  font-weight: 600;
+  font-family: inherit;
+  color: #ffffff;
+  background: var(--gradient-accent);
+  border: none;
+  border-radius: var(--radius-full);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  transition: all var(--transition-normal);
+  box-shadow: var(--shadow-md);
+  white-space: nowrap;
+}
+
+.random-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-lg), var(--shadow-glow);
+}
+
+.random-btn:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 4px hsla(var(--primary-hue), 75%, 60%, 0.35);
+}
+
+.random-btn:active {
+  transform: translateY(0);
 }
 
 .year-select option {
@@ -309,9 +353,9 @@ body {
 .fact-card {
   max-width: 900px;
   margin: 0 auto;
-  background: rgba(255, 255, 255, 0.05);
+  background: rgba(18, 22, 40, 0.78);
   backdrop-filter: blur(20px);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.15);
   border-radius: var(--radius-lg);
   overflow: hidden;
   box-shadow: var(--shadow-lg);
