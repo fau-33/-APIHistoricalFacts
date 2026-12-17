@@ -25,10 +25,21 @@
 
     <main class="main-content">
         <div class="container">
-            <!-- Seletor de Ano -->
+            <!-- Seletor de Ano e Busca -->
             <div class="year-selector-container">
                 <label for="yearSelect" class="year-label">Selecione um ano:</label>
                 <div class="selector-controls">
+                    <div class="search-wrapper">
+                        <label for="searchInput" class="sr-only">Buscar fato histórico por palavra-chave ou ano</label>
+                        <input
+                            id="searchInput"
+                            type="search"
+                            class="search-input"
+                            placeholder="Buscar por tema ou ano..."
+                            autocomplete="off"
+                            aria-label="Buscar fato histórico por palavra-chave ou ano"
+                        >
+                    </div>
                     <div class="select-wrapper">
                         <select id="yearSelect" name="ano" class="year-select" aria-label="Selecione um ano histórico">
                             <option value="">Escolha um ano...</option>
@@ -39,6 +50,7 @@
                         <span>Fato aleatório</span>
                     </button>
                 </div>
+                <p id="searchFeedback" class="search-feedback hidden" aria-live="polite"></p>
             </div>
 
             <!-- Loading State -->

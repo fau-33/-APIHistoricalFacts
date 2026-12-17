@@ -1,8 +1,11 @@
 // Estado da aplicação
 let allFacts = [];
+let filteredFacts = [];
 let currentYear = null;
 
 // Elementos DOM
+const searchInput = document.getElementById('searchInput');
+const searchFeedback = document.getElementById('searchFeedback');
 const yearSelect = document.getElementById('yearSelect');
 const randomBtn = document.getElementById('randomBtn');
 const loadingState = document.getElementById('loadingState');
@@ -15,14 +18,72 @@ const factImage = document.getElementById('factImage');
 const prevBtn = document.getElementById('prevBtn');
 const nextBtn = document.getElementById('nextBtn');
 
-const DEFAULT_PEXELS_ID = '1461360';
+const FALLBACK_SVG_DATA_URI =
+  'data:image/svg+xml;charset=UTF-8,' +
+  encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 400">' +
+      '<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">' +
+      '<stop offset="0%" stop-color="#1b1f3a"/><stop offset="50%" stop-color="#2b2452"/>' +
+      '<stop offset="100%" stop-color="#16354d"/></linearGradient></defs>' +
+      '<rect width="800" height="400" fill="url(#g)"/>' +
+      '<circle cx="640" cy="90" r="140" fill="#7c5cff" fill-opacity="0.16"/>' +
+      '<circle cx="160" cy="330" r="160" fill="#2ea8e6" fill-opacity="0.14"/>' +
+    '</svg>'
+  );
+
+const YEAR_IMAGE_MAP = {
+  '1920': '466685',
+  '1922': '1183992',
+  '1929': '220201',
+  '1950': '1884574',
+  '1960': '1106476',
+  '1969': '41162',
+  '1976': '16129703',
+  '1989': '1548398',
+  '2001': '161901',
+  '2007': '15566567',
+  '2020': '4033148',
+};
+
+const THEME_IMAGE_RULES = [
+  { keywords: ['lua', 'espaco', 'sputnik', 'astronauta', 'eclipse', 'gagarin', 'armstrong'], id: '41162' },
+  { keywords: ['guerra', 'militar', 'batalha', 'ataque', 'invasao', 'pearl harbor', 'normandia', 'capitolio', 'terrorista'], id: '163428' },
+  { keywords: ['copa', 'futebol', 'olimpic', 'mundial', 'bicampeao', 'tricampeao', 'pentacampeao'], id: '1884574' },
+  { keywords: ['computador', 'intel', 'ibm', 'apple', 'google', 'iphone', 'twitter', 'televisao', 'bug do milenio', 'y2k'], id: '15731647' },
+  { keywords: ['dna', 'penicilina', 'hiv', 'covid', 'pandemia', 'transplante', 'clonagem', 'boson', 'cientista'], id: '4033148' },
+  { keywords: ['terremoto', 'tsunami', 'furacao', 'chernobyl', 'incendio', 'clima', 'ozonio', 'cop30', 'paris'], id: '1118873' },
+  { keywords: ['arte', 'star wars', 'filme', 'catedral', 'arquitetura', 'empire state', 'brasilia'], id: '1183992' },
+  { keywords: ['constituicao', 'presidente', 'vargas', 'lula', 'obama', 'kennedy', 'hitler', 'lenin', 'impeachment', 'revolucao', 'independencia', 'uniao europeia', 'plano real', 'euro', 'crise', 'bolsa'], id: '220201' },
+];
+
+const DECADE_IMAGE_MAP = {
+  1920: '466685',
+  1930: '220201',
+  1940: '163428',
+  1950: '1106476',
+  1960: '41162',
+  1970: '16129703',
+  1980: '15852419',
+  1990: '1548398',
+  2000: '15566567',
+  2010: '15080986',
+  2020: '16462412',
+};
+
+function normalizeText(text) {
+  return String(text)
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+}
 
 // Inicializar aplicação
 async function init() {
   showLoading();
   try {
     await loadAllFacts();
-    populateYearSelect();
+    filteredFacts = [...allFacts];
+    populateYearSelect(filteredFacts);
     setupEventListeners();
     loadInitialFact();
   } catch (error) {
@@ -40,9 +101,16 @@ async function loadAllFacts() {
   allFacts = await response.json();
 }
 
-// Popular o select com os anos
-function populateYearSelect() {
-  allFacts.forEach((fact) => {
+// Popular o select com os anos disponíveis na lista atual
+function populateYearSelect(facts) {
+  yearSelect.replaceChildren();
+
+  const placeholder = document.createElement('option');
+  placeholder.value = '';
+  placeholder.textContent = facts.length ? 'Escolha um ano...' : 'Nenhum ano encontrado';
+  yearSelect.appendChild(placeholder);
+
+  facts.forEach((fact) => {
     const option = document.createElement('option');
     option.value = String(fact.ano);
     option.textContent = String(fact.ano);
@@ -53,10 +121,12 @@ function populateYearSelect() {
 // Configurar event listeners
 function setupEventListeners() {
   yearSelect.addEventListener('change', handleYearChange);
+  searchInput.addEventListener('input', handleSearchInput);
   prevBtn.addEventListener('click', showPreviousFact);
   nextBtn.addEventListener('click', showNextFact);
   randomBtn.addEventListener('click', showRandomFact);
   document.addEventListener('keydown', handleKeyDown);
+  factImage.addEventListener('load', handleImageLoad);
   factImage.addEventListener('error', handleImageError);
 }
 
@@ -76,6 +146,61 @@ function loadInitialFact() {
 
   const initialFact = factFromUrl || allFacts[allFacts.length - 1];
   selectFactByYear(initialFact.ano);
+}
+
+// Filtrar fatos em memória por palavra-chave ou ano
+function handleSearchInput(event) {
+  const query = event.target.value.trim();
+
+  if (!query) {
+    filteredFacts = [...allFacts];
+    populateYearSelect(filteredFacts);
+    updateSearchFeedback('');
+    if (currentYear !== null) {
+      yearSelect.value = String(currentYear);
+      updateNavigationButtons();
+    } else if (filteredFacts.length) {
+      selectFactByYear(filteredFacts[filteredFacts.length - 1].ano);
+    }
+    return;
+  }
+
+  const normalizedQuery = normalizeText(query);
+  filteredFacts = allFacts.filter(
+    (fact) =>
+      normalizeText(fact.fato).includes(normalizedQuery) ||
+      String(fact.ano).includes(normalizedQuery)
+  );
+
+  populateYearSelect(filteredFacts);
+
+  if (!filteredFacts.length) {
+    updateSearchFeedback(`Nenhum fato encontrado para "${query}".`, true);
+    factCard.classList.add('hidden');
+    prevBtn.disabled = true;
+    nextBtn.disabled = true;
+    return;
+  }
+
+  const label = filteredFacts.length === 1 ? 'fato encontrado' : 'fatos encontrados';
+  updateSearchFeedback(`${filteredFacts.length} ${label} para "${query}".`, false);
+
+  const currentStillVisible = filteredFacts.some((f) => f.ano === currentYear);
+  const targetYear = currentStillVisible ? currentYear : filteredFacts[0].ano;
+  selectFactByYear(targetYear);
+}
+
+function updateSearchFeedback(message, isEmpty = false) {
+  if (!message) {
+    searchFeedback.textContent = '';
+    searchFeedback.classList.add('hidden');
+    searchFeedback.classList.remove('is-empty');
+    return;
+  }
+
+  searchFeedback.textContent = message;
+  searchFeedback.classList.remove('hidden');
+  searchFeedback.classList.toggle('is-empty', isEmpty);
 }
 
 // Handler para mudança de ano no select
@@ -108,12 +233,16 @@ function handleKeyDown(event) {
   }
 }
 
-// Fallback se a imagem falhar
+function handleImageLoad() {
+  factImage.classList.remove('is-loading');
+}
+
+// Fallback seguro (SVG inline) se a imagem externa falhar
 function handleImageError() {
-  const fallbackUrl = buildPexelsUrl(DEFAULT_PEXELS_ID);
-  if (factImage.src !== fallbackUrl) {
-    factImage.src = fallbackUrl;
+  if (factImage.src !== FALLBACK_SVG_DATA_URI) {
+    factImage.src = FALLBACK_SVG_DATA_URI;
   }
+  factImage.classList.remove('is-loading');
 }
 
 // Selecionar e exibir fato a partir dos dados em memória
@@ -145,9 +274,15 @@ function displayFact(fact) {
   factYear.textContent = String(fact.ano);
   factDescription.textContent = fact.fato;
 
-  const imagePath = getImagePath(String(fact.ano));
-  factImage.src = imagePath;
-  factImage.alt = `Imagem representando: ${fact.fato}`;
+  const imagePath = getImagePath(fact);
+  factImage.alt = `Fato histórico de ${fact.ano}: ${fact.fato}`;
+
+  if (factImage.src !== imagePath) {
+    factImage.classList.add('is-loading');
+    factImage.src = imagePath;
+  } else if (factImage.complete && factImage.naturalWidth > 0) {
+    factImage.classList.remove('is-loading');
+  }
 
   hideLoading();
   hideError();
@@ -158,69 +293,60 @@ function displayFact(fact) {
 }
 
 function buildPexelsUrl(id) {
-  return `https://images.pexels.com/photos/${id}/pexels-photo-${id}.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=1`;
+  return `https://images.pexels.com/photos/${id}/pexels-photo-${id}.jpeg?auto=compress&cs=tinysrgb&w=800`;
 }
 
-// Obter caminho da imagem
-function getImagePath(year) {
-  const imageMap = {
-    '1920': '466685',   // Sufrágio / Época vintage
-    '1922': '1183992',  // Arte moderna / Galeria
-    '1929': '220201',   // Wall Street / Cidade antiga
-    '1939': '163428',   // Guerra / História
-    '1944': '163428',   // Guerra / História
-    '1945': '163428',   // Guerra / História
-    '1950': '1884574',  // Estádio de futebol
-    '1960': '1106476',  // Arquitetura moderna
-    '1961': '41162',    // Espaço / Astronauta
-    '1969': '41162',    // Lua / Espaço
-    '1970': '1884574',  // Futebol / Estádio
-    '1976': '16129703', // Computador antigo
-    '1981': '15852419', // Tecnologia retro
-    '1989': '1548398',  // Muro / História
-    '1996': '15403241', // Ciência (Dolly)
-    '1998': '15731647', // Tecnologia (Google)
-    '2001': '161901',   // Memorial
-    '2002': '15183316', // Troféu / Esporte
-    '2007': '15566567', // iPhone / Smartphone
-    '2008': '16119747', // Gráficos (Crise)
-    '2014': '15080986', // Estádio / Copa
-    '2020': '4033148',  // COVID / Saúde
-    '2022': '16462412', // Guerra / Bandeira (conceitual)
-  };
+// Obter imagem por ano específico, tema do fato ou década
+function getImagePath(fact) {
+  const yearKey = String(fact.ano);
+  if (YEAR_IMAGE_MAP[yearKey]) {
+    return buildPexelsUrl(YEAR_IMAGE_MAP[yearKey]);
+  }
 
-  const id = imageMap[year] || DEFAULT_PEXELS_ID;
-  return buildPexelsUrl(id);
+  const normalizedFact = normalizeText(fact.fato);
+  const matchedTheme = THEME_IMAGE_RULES.find((rule) =>
+    rule.keywords.some((keyword) => normalizedFact.includes(keyword))
+  );
+  if (matchedTheme) {
+    return buildPexelsUrl(matchedTheme.id);
+  }
+
+  const decade = Math.floor(fact.ano / 10) * 10;
+  const decadeId = DECADE_IMAGE_MAP[decade];
+  return decadeId ? buildPexelsUrl(decadeId) : FALLBACK_SVG_DATA_URI;
 }
 
-// Mostrar fato anterior
+// Mostrar fato anterior na lista ativa
 function showPreviousFact() {
-  const currentIndex = allFacts.findIndex((f) => f.ano === currentYear);
+  const list = filteredFacts.length ? filteredFacts : allFacts;
+  const currentIndex = list.findIndex((f) => f.ano === currentYear);
   if (currentIndex > 0) {
-    selectFactByYear(allFacts[currentIndex - 1].ano);
+    selectFactByYear(list[currentIndex - 1].ano);
   }
 }
 
-// Mostrar próximo fato
+// Mostrar próximo fato na lista ativa
 function showNextFact() {
-  const currentIndex = allFacts.findIndex((f) => f.ano === currentYear);
-  if (currentIndex >= 0 && currentIndex < allFacts.length - 1) {
-    selectFactByYear(allFacts[currentIndex + 1].ano);
+  const list = filteredFacts.length ? filteredFacts : allFacts;
+  const currentIndex = list.findIndex((f) => f.ano === currentYear);
+  if (currentIndex >= 0 && currentIndex < list.length - 1) {
+    selectFactByYear(list[currentIndex + 1].ano);
   }
 }
 
-// Mostrar fato aleatório a partir da lista em memória
+// Mostrar fato aleatório a partir da lista ativa em memória
 function showRandomFact() {
-  if (!allFacts.length) return;
-  if (allFacts.length === 1) {
-    selectFactByYear(allFacts[0].ano);
+  const list = filteredFacts.length ? filteredFacts : allFacts;
+  if (!list.length) return;
+  if (list.length === 1) {
+    selectFactByYear(list[0].ano);
     return;
   }
 
   let candidate = null;
   do {
-    const randomIndex = Math.floor(Math.random() * allFacts.length);
-    candidate = allFacts[randomIndex];
+    const randomIndex = Math.floor(Math.random() * list.length);
+    candidate = list[randomIndex];
   } while (candidate.ano === currentYear);
 
   selectFactByYear(candidate.ano);
@@ -228,10 +354,11 @@ function showRandomFact() {
 
 // Atualizar estado dos botões de navegação
 function updateNavigationButtons() {
-  const currentIndex = allFacts.findIndex((f) => f.ano === currentYear);
+  const list = filteredFacts.length ? filteredFacts : allFacts;
+  const currentIndex = list.findIndex((f) => f.ano === currentYear);
 
   prevBtn.disabled = currentIndex <= 0;
-  nextBtn.disabled = currentIndex === -1 || currentIndex === allFacts.length - 1;
+  nextBtn.disabled = currentIndex === -1 || currentIndex === list.length - 1;
 }
 
 // Mostrar estado de loading
